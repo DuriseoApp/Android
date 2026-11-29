@@ -27,6 +27,7 @@
 | `duriseo.admob.memoListNativeId` | 메모 목록 네이티브 광고 단위 ID. release만 |
 | `duriseo.admob.anniversaryListNativeId` | 기념일 목록 네이티브 광고 단위 ID. release만 |
 | `duriseo.admob.menuBottomBannerId` | 전체 메뉴 아래 적응형 배너 광고 단위 ID. release만 |
+| `duriseo.release.qa` | `true`면 release를 **R8 확인용**으로 빌드해요: debug 키로 서명하고 개발 서버·Google 테스트 광고를 써요(R8은 켜진 그대로). 기기에 설치해 실행할 수 있어요. Play Console은 debug 키 서명을 받지 않아 출시 파일로 쓸 수 없어요. 확인이 끝나면 지우거나 `false`로 (docs/QA.md 9번) |
 
 AdMob 키 4개 중 하나라도 비면 release 빌드는 되지만 **광고가 꺼져요**. 출시 전에 값이 들어 있는지 사람이 확인해요. 앱 ID가 비면 매니페스트에 Google 테스트 앱 ID가 들어가서 광고 SDK 자동 시작 Provider는 돌지만(광고 요청은 없어요) 실제 광고는 나오지 않아요.
 

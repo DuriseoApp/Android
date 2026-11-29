@@ -77,10 +77,11 @@ CI(빌드, 단위 테스트, release R8)로는 확인되지 않는 것들이에�
 - [ ] `debug`: 메모가 5개를 넘으면 5번째 뒤에 "Test Ad" 카드, 기념일 목록 아래 큰 카드, 전체 메뉴 아래 배너
 - [ ] 비행기 모드에서 광고 자리가 비지 않고 사라지는지
 - [ ] `noAdsDebug`(Build Variants): 광고·광고 자리가 모두 없음
-- [ ] `release`(아래 9번): 실제 광고가 뜨는지만 확인하고 **누르지 않기**(AdMob 정책)
+- [ ] 실제 광고는 출시 때 확인해요. 9번의 R8 확인용 release는 테스트 광고를 써요. 실제 광고는 내 기기에서 **누르지 않기**(AdMob 정책)
 
 ## 9. release 빌드 (R8)
 
+- [ ] `local.properties`에 `duriseo.release.qa=true`를 넣고 Build Variants에서 `release`를 골라 실행 (debug 키·개발 서버·테스트 광고, R8 켜짐). 이 값이 없으면 release는 서명이 없어 실행되지 않고 운영 서버로 붙어요
 - [ ] 맥에서 release 빌드를 설치해 1~8번을 빠르게 한 번 더 (R8 때문에 release에서만 깨지는 곳: 로그인 2종, 서버 응답 읽기, 푸시, 사진, 광고, 화면 이동)
 - [ ] 크래시가 나면 스택과 `app/build/outputs/mapping/release/mapping.txt`를 같이 보내 주세요
 
