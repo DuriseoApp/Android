@@ -98,35 +98,16 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-
-            // R8 확인용 (docs/QA.md 9번): local.properties에 duriseo.release.qa=true면
-            // debug 키로 서명하고, 개발 서버와 Google 테스트 광고를 쓴다. R8은 그대로 켜져 있다.
-            // debug 키로 서명한 파일은 Play Console이 받지 않아서 실수로 올릴 수 없다. 확인이 끝나면 지우거나 false로.
-            val releaseQa = localProperty("duriseo.release.qa").toBoolean()
-            if (releaseQa) {
-                logger.warn("duriseo.release.qa=true: release를 debug 키·개발 서버·테스트 광고로 빌드해요 (R8 확인용, 출시 빌드 아님)")
-                signingConfig = signingConfigs.getByName("debug")
-                buildConfigField("String", "API_BASE_URL", localProperty("duriseo.api.devUrl").asBuildConfigString())
-                adsBuildConfig(
-                    enabled = true,
-                    appId = GoogleTestAdIds.APP,
-                    memoListNativeId = GoogleTestAdIds.NATIVE,
-                    anniversaryListNativeId = GoogleTestAdIds.NATIVE,
-                    menuBottomBannerId = GoogleTestAdIds.ADAPTIVE_BANNER,
-                )
-            } else {
-                // 출시 서명(키스토어)은 출시 단위에서 추가한다. 그 전에는 서명 없는 파일이 만들어져 기기에 설치할 수 없다
-                buildConfigField("String", "API_BASE_URL", localProperty("duriseo.api.prodUrl").asBuildConfigString())
-                // 값이 하나라도 비면 광고를 끈다 (AdsConfig.create, 결정 4). 앱 ID가 비면 매니페스트에는 테스트 앱 ID를 넣어 SDK가 죽지 않게 한다
-                val releaseAppId = localProperty("duriseo.admob.appId")
-                adsBuildConfig(
-                    enabled = releaseAppId.isNotBlank(),
-                    appId = releaseAppId.ifBlank { GoogleTestAdIds.APP },
-                    memoListNativeId = localProperty("duriseo.admob.memoListNativeId"),
-                    anniversaryListNativeId = localProperty("duriseo.admob.anniversaryListNativeId"),
-                    menuBottomBannerId = localProperty("duriseo.admob.menuBottomBannerId"),
-                )
-            }
+            buildConfigField("String", "API_BASE_URL", localProperty("duriseo.api.prodUrl").asBuildConfigString())
+            // 값이 하나라도 비면 광고를 끈다 (AdsConfig.create, 결정 4). 앱 ID가 비면 매니페스트에는 테스트 앱 ID를 넣어 SDK가 죽지 않게 한다
+            val releaseAppId = localProperty("duriseo.admob.appId")
+            adsBuildConfig(
+                enabled = releaseAppId.isNotBlank(),
+                appId = releaseAppId.ifBlank { GoogleTestAdIds.APP },
+                memoListNativeId = localProperty("duriseo.admob.memoListNativeId"),
+                anniversaryListNativeId = localProperty("duriseo.admob.anniversaryListNativeId"),
+                menuBottomBannerId = localProperty("duriseo.admob.menuBottomBannerId"),
+            )
         }
     }
 }
