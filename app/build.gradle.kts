@@ -94,6 +94,10 @@ android {
             )
         }
         getByName("release") {
+            // R8 코드 줄이기·난독화와 리소스 줄이기. 규칙은 app/proguard-rules.pro (서명은 출시 단위에서 추가)
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "API_BASE_URL", localProperty("duriseo.api.prodUrl").asBuildConfigString())
             // 값이 하나라도 비면 광고를 끈다 (AdsConfig.create, 결정 4). 앱 ID가 비면 매니페스트에는 테스트 앱 ID를 넣어 SDK가 죽지 않게 한다
             val releaseAppId = localProperty("duriseo.admob.appId")

@@ -50,6 +50,7 @@ FCM 푸시에 쓰는 Firebase 설정 파일이에요. 비밀값이라 커밋하�
 - 레포 Settings › Rules › Rulesets의 main 규칙에서 Require status checks에 **빌드와 테스트**를 넣어 두면 CI가 실패한 PR은 머지할 수 없어요.
 - Robolectric 테스트가 받는 android-all jar는 `actions/cache`로 `~/.m2/repository/org/robolectric`에 캐시하고(키: `gradle/libs.versions.toml` 해시), Gradle이 실패하면 한 번 더 돌려요. jar 다운로드 오류(`MavenArtifactFetcher`)가 일시적으로 나도 통과하게 하려는 거예요. CI에서는 jar를 Maven Central 대신 Google의 미러(`maven-central.storage-download.googleapis.com`)에서 받아요(루트 `build.gradle.kts`, 환경 변수 `CI=true`일 때만).
 - CI에는 `local.properties` 값이 없어요. 설정값이 필요한 테스트는 가짜 값을 써요.
+- release는 CI에서 서명 없이 `assembleRelease`로 R8까지 확인해요. 실제 서명은 출시 단위에서 해요. R8이 빠진 규칙을 제안하면 `app/build/outputs/mapping/release/missing_rules.txt` 내용이 Annotations에 올라와요.
 
 ## 4. 소셜 로그인 콘솔 설정 (한 번)
 
