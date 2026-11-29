@@ -28,6 +28,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * SCR-COUPLE-02 초대코드 만들기 (FR-COUPLE-01, FR-COUPLE-02 AC5, API.md 4.4의 1·8단계).
@@ -58,6 +59,7 @@ class InviteCreateViewModel @Inject constructor(
     private var nextAttemptAt: Instant = Instant.EPOCH
     private var loadFailureShown = false
     private var navigated = false
+    private var shownBefore = false
     private var visibleJob: Job? = null
     private var loadJob: Job? = null
     private var reissueJob: Job? = null
@@ -91,6 +93,8 @@ class InviteCreateViewModel @Inject constructor(
 
     private fun onShown() {
         if (visibleJob?.isActive == true) return
+        val resumed = shownBefore
+        shownBefore = true
         visibleJob = viewModelScope.launch {
             launch {
                 while (isActive) {
@@ -99,12 +103,29 @@ class InviteCreateViewModel @Inject constructor(
                 }
             }
             launch {
+                // 화면이 다시 보이면(ON_START) 안 보이는 동안 연결됐을 수 있어 5초를 기다리지 않고 바로 한 번 확인한다.
+                // 처음 열 때는 코드를 막 받는 중이라 하지 않는다 (5초 뒤부터, D-48)
+                if (resumed) checkConnection()
                 while (isActive) {
                     delay(POLL_MILLIS)
-                    // 결과는 Room으로 들어온다. 실패해도 조용히 다음 5초를 기다린다 (읽기)
-                    meRepository.refreshMe()
+                    checkConnection()
                 }
             }
+        }
+    }
+
+    /**
+     * 5초 확인 한 번: `GET /me`로 Room을 채우고(실패·오프라인은 조용히, 읽기), Room의 공간이 커플이면 캘린더로 간다 (D-48).
+     * 이동을 `observeMe()` 수집에만 맡기지 않고 [check]와 같이 읽은 결과로도 정한다. 어떤 오류도 반복을 멈추지 않는다.
+     */
+    private suspend fun checkConnection() {
+        try {
+            meRepository.refreshMe()
+            if (meRepository.observeMe().first()?.space?.type == SpaceType.COUPLE) navigateToHome()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 다음 5초에 다시 한다
         }
     }
 

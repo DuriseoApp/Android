@@ -243,3 +243,56 @@ class FakeNotificationPermissionGate(private var asked: Boolean = false) : com.d
         return true
     }
 }
+
+private const val UNUSED = "연결 완료 시트는 쓰지 않아요"
+
+/** 연결 완료 시트가 부르는 `refreshRange`만 기록한다. 호출 순서를 [FakeCoupleRepository.writeOrder]와 같은 줄에 남긴다 */
+class FakeEventRepository(private val order: MutableList<String>? = null) : com.duriseo.android.domain.event.EventRepository {
+    val refreshRanges = mutableListOf<Triple<LocalDate, LocalDate, ZoneId>>()
+    var refreshResult: DataResult<Unit> = DataResult.Success(Unit)
+
+    /** 설정하면 refreshRange가 이 신호를 받을 때까지 멈춘다 (덮개가 다시 받기가 끝날 때까지 유지되는지 확인하려고) */
+    var refreshGate: CompletableDeferred<Unit>? = null
+
+    override fun observeEvents(from: LocalDate, to: LocalDate, zone: ZoneId): Flow<List<com.duriseo.android.domain.event.Event>> = error(UNUSED)
+    override fun observeEvent(id: String): Flow<com.duriseo.android.domain.event.Event?> = error(UNUSED)
+
+    override suspend fun refreshRange(from: LocalDate, to: LocalDate, zone: ZoneId): DataResult<Unit> {
+        refreshRanges += Triple(from, to, zone)
+        order?.add("events")
+        refreshGate?.await()
+        return refreshResult
+    }
+
+    override suspend fun refreshEvent(id: String): DataResult<Unit> = error(UNUSED)
+    override suspend fun forget(id: String) = error(UNUSED)
+    override suspend fun create(event: com.duriseo.android.domain.event.NewEvent): DataResult<com.duriseo.android.domain.event.Event> = error(UNUSED)
+    override suspend fun update(id: String, patch: com.duriseo.android.domain.event.EventPatch): DataResult<Unit> = error(UNUSED)
+    override suspend fun delete(id: String): DataResult<Unit> = error(UNUSED)
+    override suspend fun setReminder(id: String, option: com.duriseo.android.domain.event.ReminderOption?): DataResult<Unit> = error(UNUSED)
+}
+
+class FakeAnniversaryRepository(private val order: MutableList<String>? = null) : com.duriseo.android.domain.anniversary.AnniversaryRepository {
+    val refreshRanges = mutableListOf<Pair<LocalDate, LocalDate>>()
+    var refreshResult: DataResult<Unit> = DataResult.Success(Unit)
+
+    override fun observeRange(from: LocalDate, to: LocalDate): Flow<List<com.duriseo.android.domain.anniversary.AnniversaryOccurrence>> = error(UNUSED)
+    override fun setVisibleRange(from: LocalDate, to: LocalDate) = Unit
+    override fun observeUpcoming(): Flow<com.duriseo.android.domain.anniversary.UpcomingAnniversaries> = error(UNUSED)
+    override fun observePast(): Flow<com.duriseo.android.domain.anniversary.PastAnniversaries> = error(UNUSED)
+
+    override suspend fun refreshRange(from: LocalDate, to: LocalDate): DataResult<Unit> {
+        refreshRanges += from to to
+        order?.add("anniversaries")
+        return refreshResult
+    }
+
+    override suspend fun refreshUpcoming(): DataResult<Unit> = error(UNUSED)
+    override suspend fun loadMoreUpcoming(): DataResult<Unit> = error(UNUSED)
+    override suspend fun refreshPast(): DataResult<Unit> = error(UNUSED)
+    override suspend fun loadMorePast(): DataResult<Unit> = error(UNUSED)
+    override suspend fun refreshAll(): DataResult<Unit> = error(UNUSED)
+    override suspend fun create(anniversary: com.duriseo.android.domain.anniversary.NewAnniversary): DataResult<com.duriseo.android.domain.anniversary.Anniversary> = error(UNUSED)
+    override suspend fun update(id: String, patch: com.duriseo.android.domain.anniversary.AnniversaryPatch): DataResult<Unit> = error(UNUSED)
+    override suspend fun delete(id: String): DataResult<Unit> = error(UNUSED)
+}
