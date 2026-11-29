@@ -5,7 +5,9 @@ import com.duriseo.android.domain.me.ImportCounts
 import com.duriseo.android.domain.me.SpaceChange
 import com.duriseo.android.domain.me.SpaceType
 import com.duriseo.android.domain.result.DataResult
+import com.duriseo.android.feature.couple.FakeAnniversaryRepository
 import com.duriseo.android.feature.couple.FakeCoupleRepository
+import com.duriseo.android.feature.couple.FakeEventRepository
 import com.duriseo.android.feature.couple.FakeMeRepository
 import com.duriseo.android.feature.couple.FakeNotificationPermissionGate
 import com.duriseo.android.feature.couple.SchedulerClock
