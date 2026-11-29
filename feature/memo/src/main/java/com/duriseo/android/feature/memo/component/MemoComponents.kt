@@ -52,7 +52,7 @@ import com.duriseo.android.core.designsystem.theme.onPersonColor
 import com.duriseo.android.domain.profile.ProfileImage
 import com.duriseo.android.feature.memo.R
 
-// 핀 카드·메모 행·메모 날짜 칩·핀/별 버튼: SCR-MEMO-01·02·03이 같이 쓰는 부품. 수치는 보드 `Memo.dc.html`, `PinnedAll.dc.html`, `MemoDetail.dc.html`.
+// 핀 카드·메모 행·작성자 점·핀/별 버튼: SCR-MEMO-01·02·03이 같이 쓰는 부품. 수치는 보드 `Memo.dc.html`, `PinnedAll.dc.html`, `MemoDetail.dc.html`.
 // 토큰에 없는 보드 수치는 이름을 붙인 상수로 둔다.
 
 /** 핀 카드: 안쪽 위 14·오른쪽 6·아래 16·왼쪽 16, 모서리 20, 줄 사이 6 (`Memo.dc.html` 35행) */
@@ -304,20 +304,4 @@ internal fun MemoRow(
         PinToggleButton(pinned = item.isPinned, onClick = onPinClick)
         FavoriteToggleButton(favorite = item.isFavorite, onClick = onFavoriteClick)
     }
-}
-
-/** 점선 모양: 4 그리고 4 쉬기 (CSS `1px dashed`의 기본 모양) */
-private const val DASH_ON = 4f
-private const val DASH_OFF = 4f
-
-/** 모서리 [radius]의 둥근 점선 테두리 1. [날짜 추가] 버튼(`ink-300`)이 쓴다 (`AddEvent.dc.html` 61행) */
-internal fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 1.dp): Modifier = drawBehind {
-    drawRoundRect(
-        color = color,
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = width.toPx(),
-            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(DASH_ON.dp.toPx(), DASH_OFF.dp.toPx())),
-        ),
-    )
 }

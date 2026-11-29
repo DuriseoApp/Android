@@ -76,7 +76,7 @@ private val HeaderToggleIcon = 22.dp
 private val EditPaddingStart = 6.dp
 private val EditPaddingEnd = DuriseoSpacing.Space3
 
-/** 본문 영역: 안쪽 위 4·좌우 20·아래 28, 덩어리 사이 16 (31행). 제목과 메타·칩 사이 10 */
+/** 본문 영역: 안쪽 위 4·좌우 20·아래 28, 덩어리 사이 16 (31행). 제목과 메타 줄 사이 10 */
 private val BodyTop = DuriseoSpacing.Space1
 private val BodyBottom = 28.dp
 private val SectionGap = DuriseoSpacing.Space4

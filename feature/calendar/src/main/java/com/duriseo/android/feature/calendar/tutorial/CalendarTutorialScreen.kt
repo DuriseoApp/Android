@@ -132,11 +132,11 @@ private fun CalendarTutorialPreview_Step3Couple() =
 private fun CalendarTutorialPreview_Step3Solo() =
     TutorialPreview(CalendarTutorialStep.Anniversary, solo = true) { dpRect(it, 56, 34, 112, 52) }
 
-/** 4단계: 하단 탭의 메모 (말풍선이 구멍 위에 뜬다) */
+/** 4단계: 하단 탭의 메모 아이콘 알약 + 라벨 56x50 (보드 [264.5,779]). 말풍선이 구멍 위에 뜬다 */
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun CalendarTutorialPreview_Step4MemoTab() =
-    TutorialPreview(CalendarTutorialStep.MemoTab) { dpRect(it, 195, 764, 390, 844) }
+    TutorialPreview(CalendarTutorialStep.MemoTab) { dpRect(it, 265, 779, 321, 829) }
 
 /** 5단계: 전체 메뉴 버튼 */
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
