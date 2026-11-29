@@ -45,12 +45,13 @@ jobs:
           key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: robolectric-${{ runner.os }}-
       # local.properties 설정값은 CI에 없다. 빌드는 빈 값으로 되고, 설정값이 필요한 테스트는 가짜 값을 쓴다
-      - name: ./gradlew assembleDebug assembleNoAdsDebug testDebugUnitTest testNoAdsDebugUnitTest
+      # assembleRelease: R8 오류(Missing class 등)는 release 빌드 때만 난다. 서명 없이 빌드된다 (서명은 출시 단위)
+      - name: ./gradlew assembleDebug assembleNoAdsDebug assembleRelease testDebugUnitTest testNoAdsDebugUnitTest
         # 처음 한 번 실패하면(jar 다운로드 같은 일시적인 네트워크 오류) 한 번 더 돌린다. 통과한 작업은 건너뛰어 빠르다
         run: |
           set -o pipefail
           for attempt in 1 2; do
-            ./gradlew assembleDebug assembleNoAdsDebug testDebugUnitTest testNoAdsDebugUnitTest --no-daemon 2>&1 | tee -a gradle-output.log && exit 0
+            ./gradlew assembleDebug assembleNoAdsDebug assembleRelease testDebugUnitTest testNoAdsDebugUnitTest --no-daemon 2>&1 | tee -a gradle-output.log && exit 0
             echo "::warning title=재시도::Gradle이 실패해 한 번 더 돌려요 (시도 $attempt/2)"
           done
           exit 1
@@ -66,6 +67,14 @@ jobs:
           esc = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
           print(f"::error title=빌드 오류::{esc}")
           PY
+      # R8이 빠진 규칙을 제안하면(Missing class) 내용을 Annotations에 올린다
+      - name: R8 missing_rules 요약
+        if: always()
+        run: |
+          f=app/build/outputs/mapping/release/missing_rules.txt
+          if [ -s "$f" ]; then
+            echo "::error title=R8 missing_rules::$(head -c 5000 "$f" | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
+          fi
       - name: 테스트 결과 요약
         if: always()
         run: |
@@ -88,4 +97,5 @@ jobs:
           path: |
             **/build/reports/tests/
             **/build/reports/lint-results-*.html
+            app/build/outputs/mapping/release/
           retention-days: 7
