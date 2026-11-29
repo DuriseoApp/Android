@@ -71,8 +71,11 @@ data class DuriseoBottomNavItem(
     val selected: Boolean,
     val onClick: () -> Unit,
     @DrawableRes val iconRes: Int? = null,
-    /** 칸 전체에 붙일 Modifier. 튜토리얼이 칸의 위치를 재려고 `coachMarkTarget`을 붙인다 (FR-CAL-06) */
-    val modifier: Modifier = Modifier,
+    /**
+     * 아이콘 알약 + 라벨을 감싸는 안쪽 Column에만 붙일 Modifier. 튜토리얼이 위치를 재려고 `coachMarkTarget`을 붙인다 (FR-CAL-06).
+     * 칸 전체(터치 영역)가 아니라 알약 56x30 + 라벨 부분만 잰다 (보드 대상 56x50)
+     */
+    val contentModifier: Modifier = Modifier,
 )
 
 /**
@@ -140,7 +143,6 @@ private fun BottomNavTab(
 
     Column(
         modifier = modifier
-            .then(item.modifier)
             .fillMaxHeight()
             .selectable(
                 selected = item.selected,
@@ -148,29 +150,35 @@ private fun BottomNavTab(
                 role = Role.Tab,
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(DuriseoSpacing.Space1, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = PillWidth, height = PillHeight)
-                .clip(RoundedCornerShape(PillCornerRadius))
-                .background(pillColor),
-            contentAlignment = Alignment.Center,
+        Column(
+            modifier = item.contentModifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(DuriseoSpacing.Space1),
         ) {
-            if (item.iconRes != null) {
-                Icon(
-                    painter = painterResource(item.iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(TabIconSize),
-                    tint = iconColor,
-                )
+            Box(
+                modifier = Modifier
+                    .size(width = PillWidth, height = PillHeight)
+                    .clip(RoundedCornerShape(PillCornerRadius))
+                    .background(pillColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (item.iconRes != null) {
+                    Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(TabIconSize),
+                        tint = iconColor,
+                    )
+                }
             }
+            Text(
+                text = item.label,
+                style = labelStyle,
+                color = labelColor,
+            )
         }
-        Text(
-            text = item.label,
-            style = labelStyle,
-            color = labelColor,
-        )
     }
 }
 

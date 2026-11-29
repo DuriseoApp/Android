@@ -44,8 +44,8 @@ fun MainBottomBar(
                     selected = tab == currentTab,
                     onClick = { onTabSelected(tab) },
                     iconRes = tab.iconRes,
-                    // 튜토리얼 4단계의 구멍: 메모 탭 항목 (FR-CAL-06 AC2)
-                    modifier = if (tab == MainTab.MEMO) Modifier.coachMarkTarget(CalendarTutorialStep.MemoTab) else Modifier,
+                    // 튜토리얼 4단계의 구멍: 메모 탭의 아이콘 알약 + 라벨 (FR-CAL-06 AC2)
+                    contentModifier = if (tab == MainTab.MEMO) Modifier.coachMarkTarget(CalendarTutorialStep.MemoTab) else Modifier,
                 )
             },
         )

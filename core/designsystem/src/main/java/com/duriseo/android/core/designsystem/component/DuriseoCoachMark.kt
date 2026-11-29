@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,6 +103,16 @@ fun Modifier.coachMarkTarget(key: Any): Modifier = composed {
 
 /** 구멍은 대상 둘레에서 8씩 넓다 (SCREENS.md "모양") */
 private val HoleOutset = DuriseoSpacing.Space2
+
+// 말풍선 맨 위 줄 보드 값 (`CalendarTutorial.dc.html` 22·24행). 보드는 줄에 margin-top -12, [건너뛰기]에 margin-right -8을 쓴다.
+// Compose에는 음수 padding이 없어서 같은 결과가 되게 말풍선 위 여백을 12 줄이고(16 -> 4), 오른쪽 여백을 없애고 안쪽에서 채운다.
+// 이러면 터치 영역(44)이 말풍선 안에 그대로 있다.
+
+/** 줄이 말풍선 위 여백 안으로 끌어올려진 만큼 (margin-top -12, 보드 값) */
+private val BubbleRowPull = 12.dp
+
+/** [건너뛰기] 버튼이 오른쪽 안쪽 여백으로 나간 만큼 (margin-right -8, 보드 값) */
+private val SkipBleed = 8.dp
 
 /** 말풍선은 구멍에서 12 떨어지고, 좌우는 화면 끝에서 20 안쪽이다 (SCREENS.md "말풍선") */
 private val BubbleGap = DuriseoSpacing.Space3
@@ -250,19 +261,27 @@ private fun CoachMarkBubble(
             indication = null,
             onClick = onNext,
         )
+    // 위 여백 16-12=4, 좌우는 줄과 문구가 각자 16을 갖는다 ([건너뛰기]가 오른쪽 끝에서 16에 닿게)
     Column(
         modifier = modifier
             .duriseoShadow(shape, DuriseoShadows.Dialog)
             .background(MaterialTheme.colorScheme.surface, shape)
-            .padding(DuriseoSpacing.Space4),
+            .padding(top = DuriseoSpacing.Space4 - BubbleRowPull, bottom = DuriseoSpacing.Space4),
+        verticalArrangement = Arrangement.spacedBy(DuriseoSpacing.Space1),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = DuriseoSize.Touch)
+                .padding(end = DuriseoSpacing.Space4 - SkipBleed),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = stringResource(R.string.coach_mark_progress, stepNumber, stepCount),
-                modifier = Modifier.weight(1f).then(nextOnClick),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(nextOnClick)
+                    .padding(start = DuriseoSpacing.Space4),
                 style = MaterialTheme.typography.labelMedium,
                 color = Ink500,
             )
@@ -283,7 +302,10 @@ private fun CoachMarkBubble(
         }
         Text(
             text = message,
-            modifier = Modifier.fillMaxWidth().then(nextOnClick),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(nextOnClick)
+                .padding(horizontal = DuriseoSpacing.Space4),
             style = MaterialTheme.typography.bodyMedium,
             color = Ink900,
         )
