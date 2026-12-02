@@ -192,6 +192,19 @@ class CalendarViewModel @Inject constructor(
 
     private var refreshJob: Job? = null
 
+    init {
+        // 연결 완료 시트에서 가져오기를 정하면(`importPending` true -> false) 서버가 기록을 옮기거나 지워서 Room의 일정·기념일 캐시가 비워진다.
+        // 캘린더는 이미 화면에 있어 `Shown`이 다시 오지 않으므로 여기서 보이는 달을 다시 받는다 (SCR-COUPLE-04 "동작", SCR-CAL-01 "다시 불러오기", D-112).
+        // 시트의 [시작하기]가 오늘이 든 달을 먼저 받아 덮개를 유지하고, 다른 달을 보고 있으면 이 호출이 맞춘다
+        viewModelScope.launch {
+            var wasPending = false
+            meRepository.observeMe().map { it?.space?.importPending == true }.distinctUntilChanged().collect { pending ->
+                if (wasPending && !pending) refreshVisibleMonth()
+                wasPending = pending
+            }
+        }
+    }
+
     /** 안 읽은 알림 개수를 서버 값으로 다시 맞춘다 (캘린더 진입·당겨서 새로고침, FR-CAL-01 AC4). 실패·오프라인은 조용히 넘긴다 */
     private fun refreshUnreadCount() {
         viewModelScope.launch { notificationRepository.refreshUnreadCount() }

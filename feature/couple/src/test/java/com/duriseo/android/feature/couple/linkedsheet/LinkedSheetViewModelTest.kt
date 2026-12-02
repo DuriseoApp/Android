@@ -5,7 +5,9 @@ import com.duriseo.android.domain.me.ImportCounts
 import com.duriseo.android.domain.me.SpaceChange
 import com.duriseo.android.domain.me.SpaceType
 import com.duriseo.android.domain.result.DataResult
+import com.duriseo.android.feature.couple.FakeAnniversaryRepository
 import com.duriseo.android.feature.couple.FakeCoupleRepository
+import com.duriseo.android.feature.couple.FakeEventRepository
 import com.duriseo.android.feature.couple.FakeMeRepository
 import com.duriseo.android.feature.couple.FakeNotificationPermissionGate
 import com.duriseo.android.feature.couple.SchedulerClock
@@ -60,7 +62,10 @@ class LinkedSheetViewModelTest {
 
     private fun meWithoutRecords(startDate: LocalDate? = null) = testMe(type = SpaceType.COUPLE, startDate = startDate)
 
-    private fun viewModel(me: FakeMeRepository) = LinkedSheetViewModel(couple, me, gate, clock)
+    private val events = FakeEventRepository()
+    private val anniversaries = FakeAnniversaryRepository()
+
+    private fun viewModel(me: FakeMeRepository) = LinkedSheetViewModel(couple, me, events, anniversaries, gate, clock)
 
     @Test
     fun `D-93 제목에 상대 이름이 들어가고 혼자 쓴 기록 개수를 0개인 종류까지 보여 준다`() = runTest {
@@ -148,6 +153,84 @@ class LinkedSheetViewModelTest {
         assertEquals(listOf(true), couple.importCalls)
         assertEquals(1, me.acknowledgeCalls)
         assertFalse(vm.uiState.value.requesting)
+    }
+
+    @Test
+    fun `SCR-COUPLE-04 FR-COUPLE-03 AC1 시작하기가 끝나면 캘린더의 오늘이 든 달 일정과 기념일을 다시 받는다`() = runTest {
+        val me = FakeMeRepository(meWithRecords())
+        val vm = viewModel(me)
+
+        vm.onAction(LinkedSheetAction.StartClicked)
+
+        // 오늘 2026-10-31: 앞뒤 하루 여유 (Q-19 ②)
+        assertEquals(listOf(LocalDate.of(2026, 9, 30) to LocalDate.of(2026, 11, 1)), anniversaries.refreshRanges)
+        assertEquals(1, events.refreshRanges.size)
+        assertEquals(LocalDate.of(2026, 9, 30), events.refreshRanges[0].first)
+        assertEquals(LocalDate.of(2026, 11, 1), events.refreshRanges[0].second)
+        assertEquals(1, me.acknowledgeCalls)
+    }
+
+    @Test
+    fun `SCR-COUPLE-04 D-115 다시 받기가 끝날 때까지 덮개를 유지하고 끝난 뒤에 시트를 닫는다`() = runTest {
+        val refreshGate = CompletableDeferred<Unit>()
+        events.refreshGate = refreshGate
+        val me = FakeMeRepository(meWithRecords())
+        val vm = viewModel(me)
+
+        vm.onAction(LinkedSheetAction.StartClicked)
+
+        // 가져오기 요청은 끝났지만 일정을 받는 중: 덮개가 그대로고 시트는 아직 닫히지 않았다
+        assertEquals(listOf(true), couple.importCalls)
+        assertTrue(vm.uiState.value.loading)
+        assertEquals(0, me.acknowledgeCalls)
+
+        refreshGate.complete(Unit)
+
+        assertFalse(vm.uiState.value.loading)
+        assertEquals(1, me.acknowledgeCalls)
+    }
+
+    @Test
+    fun `SCR-COUPLE-04 D-112 다시 받기가 실패하거나 오프라인이어도 덮개를 닫고 안내 없이 시트를 닫는다`() = runTest {
+        events.refreshResult = offline()
+        anniversaries.refreshResult = failure("INTERNAL_ERROR")
+        val me = FakeMeRepository(meWithRecords())
+        val vm = viewModel(me)
+        val effects = collectInto(vm.effects)
+
+        vm.onAction(LinkedSheetAction.StartClicked)
+
+        assertFalse(vm.uiState.value.loading)
+        assertEquals(1, me.acknowledgeCalls)
+        assertEquals(listOf<LinkedSheetSideEffect>(LinkedSheetSideEffect.RequestNotificationPermission), effects)
+    }
+
+    @Test
+    fun `SCR-COUPLE-04 가져오지 않기로 시작할 때도 같은 흐름으로 다시 받는다`() = runTest {
+        val me = FakeMeRepository(meWithRecords())
+        val vm = viewModel(me)
+
+        vm.onAction(LinkedSheetAction.ChoiceSelected(ImportChoice.Drop))
+        vm.onAction(LinkedSheetAction.StartClicked)
+        vm.onAction(LinkedSheetAction.DropConfirmed)
+
+        assertEquals(listOf(false), couple.importCalls)
+        assertEquals(1, events.refreshRanges.size)
+        assertEquals(1, anniversaries.refreshRanges.size)
+        assertEquals(1, me.acknowledgeCalls)
+    }
+
+    @Test
+    fun `SCR-COUPLE-04 D-98 중간에 실패하면 캘린더를 다시 받지 않고 시트는 그대로다`() = runTest {
+        couple.importResult = failure("INTERNAL_ERROR")
+        val me = FakeMeRepository(meWithRecords())
+        val vm = viewModel(me)
+
+        vm.onAction(LinkedSheetAction.StartClicked)
+
+        assertEquals(0, events.refreshRanges.size)
+        assertEquals(0, anniversaries.refreshRanges.size)
+        assertEquals(0, me.acknowledgeCalls)
     }
 
     @Test

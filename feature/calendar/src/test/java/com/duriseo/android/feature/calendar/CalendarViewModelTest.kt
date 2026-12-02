@@ -227,6 +227,31 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `SCR-COUPLE-04 SCR-CAL-01 D-112 가져오기를 정하면 이미 보이는 캘린더가 보이는 달을 다시 불러온다`() = runTest {
+        me.me.value = coupleMe().let { it.copy(space = it.space.copy(importPending = true)) }
+        val vm = viewModel()
+        // 시트가 떠 있는 동안에는 다시 불러오지 않는다
+        assertTrue(events.refreshRanges.isEmpty())
+
+        // [시작하기]: 서버가 기록을 옮기고 `GET /me`의 importPending이 false가 됐다
+        me.me.value = coupleMe()
+
+        val range = LocalDate.of(2026, 9, 30) to LocalDate.of(2026, 11, 1)
+        assertEquals(listOf(range), events.refreshRanges)
+        assertEquals(listOf(range), anniversaries.refreshRanges)
+        assertEquals(YearMonth.of(2026, 10), vm.uiState.value.visibleMonth)
+    }
+
+    @Test
+    fun `SCR-CAL-01 D-112 가져오기 대기가 없던 캘린더는 내 정보가 바뀌어도 다시 불러오지 않는다`() = runTest {
+        viewModel()
+
+        me.me.value = coupleMe(startDate = LocalDate.of(2026, 5, 1))
+
+        assertTrue(events.refreshRanges.isEmpty())
+    }
+
+    @Test
     fun `D-112 화면에 들어오면 보이는 달을 다시 불러온다`() = runTest {
         val vm = viewModel()
         vm.onAction(CalendarAction.Shown)

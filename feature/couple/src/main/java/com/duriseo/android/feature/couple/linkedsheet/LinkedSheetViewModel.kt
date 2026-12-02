@@ -3,17 +3,21 @@ package com.duriseo.android.feature.couple.linkedsheet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.duriseo.android.core.designsystem.message.toMessageResOrNull
+import com.duriseo.android.domain.anniversary.AnniversaryRepository
+import com.duriseo.android.domain.anniversary.calendarMonthRange
 import com.duriseo.android.domain.couple.CoupleRepository
 import com.duriseo.android.domain.couple.StartDateRules
 import com.duriseo.android.domain.error.DataError
 import com.duriseo.android.domain.error.ErrorCode
 import com.duriseo.android.domain.error.hasCode
+import com.duriseo.android.domain.event.EventRepository
 import com.duriseo.android.domain.me.ImportCounts
 import com.duriseo.android.domain.me.MeRepository
 import com.duriseo.android.domain.notification.NotificationPermissionGate
 import com.duriseo.android.domain.result.DataResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +40,7 @@ import javax.inject.Inject
  * 시트 안의 선택과 [시작하기] 순서만 맡는다.
  *
  * [시작하기] 순서 (D-98): ① 처음 만난 날을 새로 골랐으면 `PATCH /space` ② 기록이 있으면 `POST /couple/import`
- * ③ 확인한 공간 ID를 저장하고 시트를 닫는다. 중간에 실패하면 거기서 멈추고 공통 오류를 보여 주며 시트는 그대로다
+ * ③ 지금 공간의 일정·기념일(캘린더 보이는 달)을 다시 받고, 확인한 공간 ID를 저장하고 시트를 닫는다. 중간에 실패하면 거기서 멈추고 공통 오류를 보여 주며 시트는 그대로다
  * (다시 누르면 처음부터. 같은 날짜의 `PATCH`는 무해하다). 되돌릴 수 없는 삭제를 마지막에 하려는 순서다.
  * ②가 409 `NO_IMPORT_PENDING`이면 이미 정한 것으로 보고 ③으로 간 뒤 `GET /me`를 다시 읽는다 (해제와 겹쳤으면 거기서 알게 된다).
  */
@@ -44,6 +48,8 @@ import javax.inject.Inject
 class LinkedSheetViewModel @Inject constructor(
     private val coupleRepository: CoupleRepository,
     private val meRepository: MeRepository,
+    private val eventRepository: EventRepository,
+    private val anniversaryRepository: AnniversaryRepository,
     private val notificationPermissionGate: NotificationPermissionGate,
     private val clock: Clock,
 ) : ViewModel() {
@@ -209,10 +215,25 @@ class LinkedSheetViewModel @Inject constructor(
                     }
                 }
             }
-            // ③ 이 연결을 확인했다고 기록하고 시트를 닫는다 (호스트가 `observeLinkedSheetNeeded()`로 내린다)
+            // ③ 캘린더에 지금 공간의 기록이 보이게 다시 받는다. 시트를 닫기 전에 끝내야 요청 중 덮개(D-115)가 끝날 때까지 유지된다.
+            //    가져오기·연결로 Room의 일정·기념일이 비워졌고 캘린더는 이미 화면에 있어 스스로 다시 받지 않는다 (D-112: 실패·오프라인은 조용히)
+            refreshCalendarData()
+            // 이 연결을 확인했다고 기록하고 시트를 닫는다 (호스트가 `observeLinkedSheetNeeded()`로 내린다)
             acknowledgeAndAskNotificationPermission()
             if (rereadMe) meRepository.refreshMe()
             local.value = Local()
+        }
+    }
+
+    /**
+     * 캘린더가 보여 줄 오늘이 든 달의 일정과 기념일을 받는다 (앞뒤 하루 여유, Q-19 ②). 보이는 달이 다르면 캘린더가 스스로 다시 받는다.
+     * 실패·오프라인은 기기에 있는 것을 그대로 보여 주므로 결과를 보지 않는다 (SCR-CAL-01 "다시 불러오기", D-112).
+     */
+    private suspend fun refreshCalendarData() {
+        val (from, to) = calendarMonthRange(YearMonth.from(today()))
+        coroutineScope {
+            launch { eventRepository.refreshRange(from, to, clock.zone) }
+            launch { anniversaryRepository.refreshRange(from, to) }
         }
     }
 

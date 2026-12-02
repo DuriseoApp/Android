@@ -315,6 +315,67 @@ class InviteCreateViewModelTest {
     }
 
     @Test
+    fun `SCR-COUPLE-02 FR-COUPLE-02 AC5 D-48 5초 뒤 서버에서 커플이 되면 눌러 보지 않아도 한 번만 캘린더로 간다`() = runTest {
+        couple.currentResults += DataResult.Success(invite("K7Q29X"))
+        val vm = viewModel()
+        val effects = collectInto(vm.effects)
+        vm.onAction(InviteCreateAction.Shown)
+        advanceTimeBy(4_000)
+        runCurrent()
+        assertTrue(effects.isEmpty())
+
+        // 상대가 연결했다: 다음 5초 확인의 `GET /me`가 Room을 커플로 바꾼다
+        me.onRefresh = { it.me.value = testMe(SpaceType.COUPLE) }
+        advanceTimeBy(1_000)
+        runCurrent()
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals(listOf<InviteCreateSideEffect>(InviteCreateSideEffect.NavigateToHome), effects)
+        vm.onAction(InviteCreateAction.Hidden)
+    }
+
+    @Test
+    fun `SCR-COUPLE-02 FR-COUPLE-02 AC5 확인 중 오류가 나도 5초 확인은 계속된다`() = runTest {
+        couple.currentResults += DataResult.Success(invite("K7Q29X"))
+        var calls = 0
+        me.onRefresh = {
+            calls++
+            if (calls == 1) error("일시 오류") else it.me.value = testMe(SpaceType.COUPLE)
+        }
+        val vm = viewModel()
+        val effects = collectInto(vm.effects)
+        vm.onAction(InviteCreateAction.Shown)
+
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertTrue(effects.isEmpty())
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertEquals(listOf<InviteCreateSideEffect>(InviteCreateSideEffect.NavigateToHome), effects)
+        vm.onAction(InviteCreateAction.Hidden)
+    }
+
+    @Test
+    fun `SCR-COUPLE-02 FR-COUPLE-02 AC5 화면이 다시 보이면 5초를 기다리지 않고 바로 확인한다`() = runTest {
+        couple.currentResults += DataResult.Success(invite("K7Q29X"))
+        val vm = viewModel()
+        val effects = collectInto(vm.effects)
+        vm.onAction(InviteCreateAction.Shown)
+        vm.onAction(InviteCreateAction.Hidden)
+
+        // 안 보이는 동안 상대가 연결했다
+        me.onRefresh = { it.me.value = testMe(SpaceType.COUPLE) }
+        vm.onAction(InviteCreateAction.Shown)
+        runCurrent()
+
+        assertEquals(1, me.refreshCalls)
+        assertEquals(listOf<InviteCreateSideEffect>(InviteCreateSideEffect.NavigateToHome), effects)
+        vm.onAction(InviteCreateAction.Hidden)
+    }
+
+    @Test
     fun `FR-COUPLE-02 AC5 연결 확인하기를 누르면 바로 확인하고 아직이면 안내한다`() = runTest {
         couple.currentResults += DataResult.Success(invite("K7Q29X"))
         val vm = viewModel()
